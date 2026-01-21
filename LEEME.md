@@ -134,8 +134,6 @@ Enfoque: Analítica educativa, BI y ciencia de datos aplicada.
 
 CAPTURA DE PANTALLA
 
-<img width="1780" height="662" alt="image" src="https://github.com/user-attachments/assets/a6374c83-de71-4038-8d66-2fec7cf7242f" />
 
-<img width="1817" height="661" alt="image" src="https://github.com/user-attachments/assets/73c233de-adfb-4d72-9842-71b4286abfd0" />
-
-
+<img width="1817" height="661" alt="Captura de pantalla 2026-01-20 190942" src="https://github.com/user-attachments/assets/c71d3fe9-9c7f-4a17-9637-e1b83b95c9c7" />
+<img width="1780" height="662" alt="Captura de pantalla 2026-01-20 190912" src="https://github.com/user-attachments/assets/d06a27cd-c1be-41b4-90cd-bced66ac2abc" />
