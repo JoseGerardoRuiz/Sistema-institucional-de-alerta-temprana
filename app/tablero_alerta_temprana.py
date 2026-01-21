@@ -41,7 +41,9 @@ k2.metric("% Riesgo Alto", round((f["nivel_de_riesgo"] == "Alto").mean() * 100, 
 k3.metric("% Riesgo Medio", round((f["nivel_de_riesgo"] == "Medio").mean() * 100, 1))
 k4.metric("% Riesgo Bajo", round((f["nivel_de_riesgo"] == "Bajo").mean() * 100, 1))
 
-busqueda = st.text_input("Buscar por nombre o ID", "")
+st.divider()
+
+busqueda = st.text_input("🔎 Buscar por nombre o ID", "")
 if busqueda.strip():
     b = busqueda.strip().lower()
     f = f[
@@ -50,18 +52,20 @@ if busqueda.strip():
     ]
 
 
-st.divider()
-
+st.subheader("Estudiantes con mayor índice de riesgo")
 n = st.slider("Cantidad de registros a mostrar", 10, 100, 30, 10)
 top = f.sort_values("indice_riesgo", ascending=False).head(n)
+
 
 
 columnas = [
     "id_estudiante", "nombre_completo", "grado", "grupo",
     "promedio_general", "porcentaje_asistencia", "porcentaje_no_entrega",
     "total_retardos", "gravedad_total",
-    "indice_riesgo", "nivel_de_riesgo", "principales_factores"
+    "indice_riesgo", "nivel_de_riesgo",
+    "principales_factores"
 ]
+
 
 st.dataframe(top[columnas], use_container_width=True)
 

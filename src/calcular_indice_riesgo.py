@@ -30,6 +30,27 @@ def clasificar_nivel(indice):
     if indice >= 40:
         return "Medio"
     return "Bajo"
+def explicar_factores(fila):
+    factores = []
+
+    # Umbrales institucionales (ajustables)
+    if fila["promedio_general"] < 70:
+        factores.append("Promedio bajo")
+    if fila["porcentaje_asistencia"] < 0.85:
+        factores.append("Baja asistencia")
+    if fila["porcentaje_no_entrega"] > 0.25:
+        factores.append("Alta no entrega de actividades")
+    if fila["total_retardos"] >= 8:
+        factores.append("Retardos frecuentes")
+    if fila["gravedad_total"] >= 8:
+        factores.append("Incidencias relevantes")
+
+    if not factores:
+        return "Sin alertas relevantes"
+
+    # Mostramos máximo 3 para que sea legible
+    return ", ".join(factores[:3])
+
 
 def explicar_factores(fila):
     factores = []
@@ -56,8 +77,8 @@ def main():
 
     df["indice_riesgo"] = df.apply(calcular_indice, axis=1)
     df["nivel_de_riesgo"] = df["indice_riesgo"].apply(clasificar_nivel)
-
     df["principales_factores"] = df.apply(explicar_factores, axis=1)
+
 
 
     salida = os.path.join(RUTA_ANALITICA, "indice_riesgo_estudiante.csv")

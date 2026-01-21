@@ -130,4 +130,5 @@ José Gerardo Ruiz Ávila
 Enfoque: Analítica educativa, BI y ciencia de datos aplicada.
 
 
----
+CAPTURAS DEL TABLERO
+
