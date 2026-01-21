@@ -130,5 +130,14 @@ José Gerardo Ruiz Ávila
 Enfoque: Analítica educativa, BI y ciencia de datos aplicada.
 
 
+HEAD
 CAPTURAS DEL TABLERO
 
+=======
+---
+
+CAPTURA DE PANTALLA
+
+
+<img width="1817" height="661" alt="Captura de pantalla 2026-01-20 190942" src="https://github.com/user-attachments/assets/c71d3fe9-9c7f-4a17-9637-e1b83b95c9c7" />
+<img width="1780" height="662" alt="Captura de pantalla 2026-01-20 190912" src="https://github.com/user-attachments/assets/d06a27cd-c1be-41b4-90cd-bced66ac2abc" />
