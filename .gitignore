@@ -1,0 +1,32 @@
+
+---
+
+## 3) Contenido de `.gitignore` (muy importante)
+
+Esto evita subir basura o cosas privadas a GitHub.
+
+Copia y pega tal cual:
+
+```gitignore
+# Entorno virtual
+.venv/
+venv/
+
+# Caché de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos generados
+datos/origen/*.csv
+datos/analitica/*.csv
+
+# Configuración de VS Code
+.vscode/
+
+# Logs
+*.log
