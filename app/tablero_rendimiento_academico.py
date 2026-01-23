@@ -9,12 +9,26 @@ def _elegir_archivo(ruta_real, ruta_demo):
 
 
 def _exportar_excel_rendimiento(resumen_materia, grupos_bajo, tendencia_periodo):
+    def _escribir(buffer, engine):
+        with pd.ExcelWriter(buffer, engine=engine) as writer:
+            resumen_materia.to_excel(writer, index=False, sheet_name="Materias")
+            grupos_bajo.to_excel(writer, index=False, sheet_name="Grupos")
+            tendencia_periodo.to_excel(writer, index=False, sheet_name="Tendencia")
+
     buffer = io.BytesIO()
-    with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
-        resumen_materia.to_excel(writer, index=False, sheet_name="Materias")
-        grupos_bajo.to_excel(writer, index=False, sheet_name="Grupos")
-        tendencia_periodo.to_excel(writer, index=False, sheet_name="Tendencia")
-    return buffer.getvalue()
+
+    # Intento 1: xlsxwriter (recomendado)
+    try:
+        _escribir(buffer, "xlsxwriter")
+        buffer.seek(0)
+        return buffer.getvalue()
+    except Exception:
+        # Intento 2: openpyxl (fallback)
+        buffer = io.BytesIO()
+        _escribir(buffer, "openpyxl")
+        buffer.seek(0)
+        return buffer.getvalue()
+
 
 
 def mostrar_rendimiento(nombre_escuela, ciclo_escolar, periodo):
@@ -146,13 +160,17 @@ def mostrar_rendimiento(nombre_escuela, ciclo_escolar, periodo):
 
     # ===== Exportación =====
     st.markdown("### Exportación")
-    excel_bytes = _exportar_excel_rendimiento(resumen_materia, grupos_bajo, tendencia_periodo)
+    try:
+        excel_bytes = _exportar_excel_rendimiento(resumen_materia, grupos_bajo, tendencia_periodo)
 
-    st.download_button(
-        label="📥 Descargar reporte de rendimiento (Excel)",
-        data=excel_bytes,
-        file_name="reporte_rendimiento_academico_SIAE.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+        st.download_button(
+            label="📥 Descargar reporte de rendimiento (Excel)",
+            data=excel_bytes,
+            file_name="reporte_rendimiento_academico_SIAE.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    except Exception as e:
+        st.error("No se pudo generar el Excel del reporte de rendimiento.")
+        st.exception(e)
 
     st.caption(f"Escuela: {nombre_escuela} | Ciclo: {ciclo_escolar} | Corte: {periodo}")
