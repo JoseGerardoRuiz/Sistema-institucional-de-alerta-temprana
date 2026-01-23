@@ -4,6 +4,9 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 
+from tablero_rendimiento_academico import mostrar_rendimiento
+
+
 NOMBRE_SISTEMA = "SIAE – Sistema Institucional de Analítica Educativa"
 NOMBRE_ESCUELA = "ESCUELA PRIMARIA NIÑOS HÉROES"
 
@@ -123,60 +126,68 @@ st.subheader(f"Escuela: {nombre_escuela}")
 st.caption("Módulo: Alerta temprana de riesgo académico en educación primaria.")
 st.caption(f"Datos actualizados al: **{periodo}** | Ciclo escolar: **{ciclo_escolar}**")
 
+tabs = st.tabs(["🚨 Alerta temprana", "📚 Rendimiento académico"])
+with tabs[1]:
+    mostrar_rendimiento(nombre_escuela, ciclo_escolar, periodo)
+
+
 
 # =========================
 # 1) Construimos la vista ACTUAL de alumnos (para usarla en el Paquete Director)
 # =========================
-st.subheader("Filtros")
 
-c1, c2, c3 = st.columns(3)
-with c1:
-    grado = st.selectbox("Grado", ["Todos"] + sorted(df["grado"].unique().tolist()))
-with c2:
-    grupo = st.selectbox("Grupo", ["Todos"] + sorted(df["grupo"].unique().tolist()))
-with c3:
-    nivel = st.selectbox("Nivel de riesgo", ["Todos", "Alto", "Medio", "Bajo"])
+with tabs[0]:
 
-f = df.copy()
-if grado != "Todos":
-    f = f[f["grado"] == grado]
-if grupo != "Todos":
-    f = f[f["grupo"] == grupo]
-if nivel != "Todos":
-    f = f[f["nivel_de_riesgo"] == nivel]
+    st.subheader("Filtros")
 
-busqueda = st.text_input("🔎 Buscar por nombre o ID", "")
-if busqueda.strip():
-    b = busqueda.strip().lower()
-    f = f[
+    c1, c2, c3 = st.columns(3)
+    with c1:
+      grado = st.selectbox("Grado", ["Todos"] + sorted(df["grado"].unique().tolist()))
+    with c2:
+      grupo = st.selectbox("Grupo", ["Todos"] + sorted(df["grupo"].unique().tolist()))
+    with c3:
+      nivel = st.selectbox("Nivel de riesgo", ["Todos", "Alto", "Medio", "Bajo"])
+
+    f = df.copy()
+    if grado != "Todos":
+      f = f[f["grado"] == grado]
+    if grupo != "Todos":
+      f = f[f["grupo"] == grupo]
+    if nivel != "Todos":
+      f = f[f["nivel_de_riesgo"] == nivel]
+
+    busqueda = st.text_input("🔎 Buscar por nombre o ID", "")
+    if busqueda.strip():
+      b = busqueda.strip().lower()
+      f = f[
         f["nombre_completo"].str.lower().str.contains(b)
         | f["id_estudiante"].str.lower().str.contains(b)
     ]
 
-n = st.slider("Cantidad de alumnos a mostrar", 10, 100, 30, 10)
+    n = st.slider("Cantidad de alumnos a mostrar", 10, 100, 30, 10)
 
-alumnos_riesgo_vista = (
-    f.sort_values("indice_riesgo", ascending=False)
-     .head(n)
+    alumnos_riesgo_vista = (
+      f.sort_values("indice_riesgo", ascending=False)
+      .head(n)
 )
-top = alumnos_riesgo_vista  # alias por compatibilidad
+    top = alumnos_riesgo_vista  # alias por compatibilidad
 
-st.divider()
+    st.divider()
 
 # =========================
 # 2) Reporte Ejecutivo (basado en riesgo) + Paquete Director (arriba)
 # =========================
-st.markdown("### 📄 Reporte ejecutivo (basado en riesgo)")
+    st.markdown("### 📄 Reporte ejecutivo (basado en riesgo)")
 
-col_rep1, col_rep2 = st.columns([1, 2])
+    col_rep1, col_rep2 = st.columns([1, 2])
 
-with col_rep1:
-    if st.button("🔄 Generar/actualizar reporte ahora"):
+    with col_rep1:
+      if st.button("🔄 Generar/actualizar reporte ahora"):
         st.info("Para actualizar el reporte, ejecuta en la terminal:")
         st.code("python src/calcular_indice_riesgo.py\npython src/reporte_ejecutivo_riesgo_siae.py")
 
-with col_rep2:
-    if (
+    with col_rep2:
+      if (
         os.path.exists(ARCH_REPORTE_RESUMEN)
         and os.path.exists(ARCH_REPORTE_TOP)
         and os.path.exists(ARCH_REPORTE_GRUPO)
@@ -215,7 +226,7 @@ with col_rep2:
             file_name="paquete_director_SIAE.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-    else:
+      else:
         st.warning(
             "Aún no existe el reporte ejecutivo basado en riesgo.\n\n"
             "Ejecuta:\n"
@@ -223,7 +234,7 @@ with col_rep2:
             "python src/reporte_ejecutivo_riesgo_siae.py"
         )
 
-st.divider()
+    st.divider()
 
 # =========================
 # 3) KPIs

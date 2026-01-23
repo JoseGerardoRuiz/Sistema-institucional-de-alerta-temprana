@@ -1,185 +1,158 @@
 import os
+import io
 import pandas as pd
 import streamlit as st
-import plotly.express as px
-
-RUTA_BASE = os.path.dirname(os.path.dirname(__file__))
-ARCH_REND = os.path.join(RUTA_BASE, "datos", "analitica", "rendimiento_academico.csv")
-ARCH_ASIG = os.path.join(RUTA_BASE, "datos", "analitica", "resumen_asignaturas.csv")
-ARCH_GRP  = os.path.join(RUTA_BASE, "datos", "analitica", "resumen_grupos.csv")
-ARCH_PER  = os.path.join(RUTA_BASE, "datos", "analitica", "resumen_periodo.csv")
-
-UMBRAL_APROBACION = 70
-
-st.set_page_config(page_title="Rendimiento Académico v2.1", layout="wide")
-
-@st.cache_data
-def cargar():
-    df_r = pd.read_csv(ARCH_REND)
-    df_a = pd.read_csv(ARCH_ASIG)
-    df_g = pd.read_csv(ARCH_GRP)
-    df_p = pd.read_csv(ARCH_PER)
-    return df_r, df_a, df_g, df_p
-
-df, asig, grp, per = cargar()
 
 
+def _elegir_archivo(ruta_real, ruta_demo):
+    return ruta_real if os.path.exists(ruta_real) else ruta_demo
 
 
-st.title("📊 Tablero Institucional de Rendimiento Académico (v2.1)")
-st.caption("Aprobación, reprobación, tendencias por periodo, grupos y asignaturas críticas.")
+def _exportar_excel_rendimiento(resumen_materia, grupos_bajo, tendencia_periodo):
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
+        resumen_materia.to_excel(writer, index=False, sheet_name="Materias")
+        grupos_bajo.to_excel(writer, index=False, sheet_name="Grupos")
+        tendencia_periodo.to_excel(writer, index=False, sheet_name="Tendencia")
+    return buffer.getvalue()
 
-# ===== Filtros =====
-c1, c2, c3, c4 = st.columns(4)
-with c1:
-    periodo_sel = st.selectbox("Periodo", ["Todos"] + sorted(df["periodo"].unique().tolist(), key=lambda x: df.loc[df["periodo"]==x, "periodo_orden"].iloc[0]))
-with c2:
-    grado_sel = st.selectbox("Grado", ["Todos"] + sorted(df["grado"].unique().tolist()))
-with c3:
-    grupo_sel = st.selectbox("Grupo", ["Todos"] + sorted(df["grupo"].unique().tolist()))
-with c4:
-    asignatura_sel = st.selectbox("Asignatura", ["Todas"] + sorted(df["asignatura"].unique().tolist()))
 
-f = df.copy()
-if periodo_sel != "Todos":
-    f = f[f["periodo"] == periodo_sel]
-if grado_sel != "Todos":
-    f = f[f["grado"] == grado_sel]
-if grupo_sel != "Todos":
-    f = f[f["grupo"] == grupo_sel]
-if asignatura_sel != "Todas":
-    f = f[f["asignatura"] == asignatura_sel]
+def mostrar_rendimiento(nombre_escuela, ciclo_escolar, periodo):
+    st.subheader("📚 Rendimiento académico institucional")
+    st.caption("Este módulo analiza desempeño por materia, grupo y periodo. Enfoque: primaria.")
 
-# ===== KPIs =====
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("Registros", len(f))
-k2.metric("% Aprobación", round(f["aprobado"].mean() * 100, 1))
-k3.metric("% Reprobación", round(f["reprobado"].mean() * 100, 1))
-k4.metric("Promedio", round(f["calificacion"].mean(), 1))
+    # ===== Rutas =====
+    ruta_base = os.path.dirname(os.path.dirname(__file__))
+    ruta_origen = os.path.join(ruta_base, "datos", "origen")
+    ruta_analitica = os.path.join(ruta_base, "datos", "analitica")
 
-st.divider()
-
-# ===== Tendencias por periodo =====
-st.subheader("📈 Tendencias por periodo (promedio y aprobación)")
-
-# Construimos tendencia con el filtro actual (excepto periodo, para ver evolución)
-t = df.copy()
-if grado_sel != "Todos":
-    t = t[t["grado"] == grado_sel]
-if grupo_sel != "Todos":
-    t = t[t["grupo"] == grupo_sel]
-if asignatura_sel != "Todas":
-    t = t[t["asignatura"] == asignatura_sel]
-
-tend = (
-    t.groupby(["periodo", "periodo_orden"])
-    .agg(
-        promedio=("calificacion", "mean"),
-        tasa_aprobacion=("aprobado", "mean"),
-        registros=("calificacion", "count"),
+    arch_cal = _elegir_archivo(
+        os.path.join(ruta_origen, "calificaciones_real.csv"),
+        os.path.join(ruta_origen, "calificaciones.csv"),
     )
-    .reset_index()
-    .sort_values("periodo_orden")
-)
-tend["%_aprobacion"] = tend["tasa_aprobacion"] * 100
 
-colA, colB = st.columns(2)
-with colA:
-    fig1 = px.line(tend, x="periodo", y="promedio", markers=True, title="Promedio por periodo")
-    st.plotly_chart(fig1, use_container_width=True)
-with colB:
-    fig2 = px.line(tend, x="periodo", y="%_aprobacion", markers=True, title="% Aprobación por periodo")
-    st.plotly_chart(fig2, use_container_width=True)
+    # ===== Carga =====
+    if not os.path.exists(arch_cal):
+        st.error("No se encontró el archivo de calificaciones. Ejecuta primero: python src/preparar_datos.py")
+        st.stop()
 
-st.divider()
+    cal = pd.read_csv(arch_cal)
 
-# ===== Asignaturas críticas con semáforo =====
-st.subheader("🚦 Asignaturas críticas (semáforo institucional)")
+    # Validación mínima
+    requeridas = {"id_estudiante", "periodo", "asignatura", "calificacion"}
+    faltantes = sorted(list(requeridas - set(cal.columns)))
+    if faltantes:
+        st.error("Faltan columnas requeridas en calificaciones: " + ", ".join(faltantes))
+        st.stop()
 
-crit = (
-    f.groupby("asignatura")
-    .agg(
-        estudiantes=("id_estudiante", "nunique"),
-        promedio=("calificacion", "mean"),
-        tasa_aprobacion=("aprobado", "mean"),
-        tasa_reprobacion=("reprobado", "mean"),
-        brecha_promedio=("brecha_aprobacion", "mean"),
+    # ===== (Opcional) Enriquecer con grado/grupo si existe el riesgo =====
+    arch_riesgo = os.path.join(ruta_analitica, "indice_riesgo_estudiante.csv")
+    if os.path.exists(arch_riesgo):
+        df_riesgo = pd.read_csv(arch_riesgo)
+        cols_meta = [c for c in ["id_estudiante", "grado", "grupo", "nombre_completo"] if c in df_riesgo.columns]
+        meta = df_riesgo[cols_meta].drop_duplicates("id_estudiante")
+        cal = cal.merge(meta, on="id_estudiante", how="left")
+
+    # ===== Filtros =====
+    st.markdown("### Filtros del módulo")
+    col1, col2 = st.columns(2)
+
+    periodos = ["Todos"] + sorted(cal["periodo"].dropna().unique().tolist())
+    asignaturas = ["Todas"] + sorted(cal["asignatura"].dropna().unique().tolist())
+
+    with col1:
+        periodo_sel = st.selectbox("Periodo", periodos, index=0)
+    with col2:
+        asignatura_sel = st.selectbox("Asignatura", asignaturas, index=0)
+
+    cal_f = cal.copy()
+    if periodo_sel != "Todos":
+        cal_f = cal_f[cal_f["periodo"] == periodo_sel]
+    if asignatura_sel != "Todas":
+        cal_f = cal_f[cal_f["asignatura"] == asignatura_sel]
+
+    # ===== Métricas institucionales =====
+    st.markdown("### Indicadores clave")
+    UMBRAL_BAJO = 70
+
+    promedio = float(cal_f["calificacion"].mean()) if len(cal_f) else 0.0
+    pct_bajo = float((cal_f["calificacion"] < UMBRAL_BAJO).mean() * 100) if len(cal_f) else 0.0
+
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Registros de calificación", len(cal_f))
+    k2.metric("Promedio (media)", round(promedio, 2))
+    k3.metric(f"% debajo de {UMBRAL_BAJO}", round(pct_bajo, 1))
+
+    st.divider()
+
+    # ===== 1) Materias críticas =====
+    st.markdown("### Materias críticas (promedio y % debajo de umbral)")
+    resumen_materia = (
+        cal_f.groupby("asignatura")
+        .agg(
+            promedio=("calificacion", "mean"),
+            pct_bajo=( "calificacion", lambda s: (s < UMBRAL_BAJO).mean() * 100),
+            registros=("calificacion", "count"),
+        )
+        .reset_index()
     )
-    .reset_index()
-)
+    resumen_materia["promedio"] = resumen_materia["promedio"].round(2)
+    resumen_materia["pct_bajo"] = resumen_materia["pct_bajo"].round(1)
+    resumen_materia = resumen_materia.sort_values(["pct_bajo", "promedio"], ascending=[False, True])
 
-# Semáforo por tasa de aprobación (ajustable)
-def semaforo(tasa_aprob):
-    if tasa_aprob < 0.65:
-        return "Rojo (Crítica)"
-    if tasa_aprob < 0.80:
-        return "Amarillo (Atención)"
-    return "Verde (Estable)"
+    st.dataframe(resumen_materia, use_container_width=True)
+    if len(resumen_materia):
+        st.bar_chart(resumen_materia.set_index("asignatura")[["pct_bajo"]])
 
-crit["semaforo"] = crit["tasa_aprobacion"].apply(semaforo)
+    st.divider()
 
-crit = crit.sort_values(["tasa_aprobacion", "promedio"], ascending=[True, True])
+    # ===== 2) Grupos con bajo desempeño (si existe grado/grupo) =====
+    st.markdown("### Grupos con bajo desempeño")
+    if "grado" in cal_f.columns and "grupo" in cal_f.columns:
+        grupos_bajo = (
+            cal_f.groupby(["grado", "grupo"])
+            .agg(
+                promedio=("calificacion", "mean"),
+                pct_bajo=("calificacion", lambda s: (s < UMBRAL_BAJO).mean() * 100),
+                registros=("calificacion", "count"),
+            )
+            .reset_index()
+        )
+        grupos_bajo["promedio"] = grupos_bajo["promedio"].round(2)
+        grupos_bajo["pct_bajo"] = grupos_bajo["pct_bajo"].round(1)
+        grupos_bajo = grupos_bajo.sort_values(["pct_bajo", "promedio"], ascending=[False, True])
 
-n_asig = st.slider("Cantidad de asignaturas a mostrar", 5, 20, 10, 1)
-st.dataframe(
-    crit.head(n_asig)[
-        ["asignatura", "semaforo", "estudiantes", "promedio", "tasa_aprobacion", "tasa_reprobacion", "brecha_promedio"]
-    ],
-    use_container_width=True
-)
+        st.dataframe(grupos_bajo, use_container_width=True)
+    else:
+        grupos_bajo = pd.DataFrame({"nota": ["No hay columnas grado/grupo disponibles (se llenan si existe indice_riesgo_estudiante.csv)."]})
+        st.info(grupos_bajo.iloc[0, 0])
 
-st.divider()
+    st.divider()
 
-# ===== Ranking de grupos =====
-st.subheader("🏫 Ranking de grupos (mejor / peor desempeño)")
-
-g = df.copy()
-if periodo_sel != "Todos":
-    g = g[g["periodo"] == periodo_sel]
-if grado_sel != "Todos":
-    g = g[g["grado"] == grado_sel]
-if asignatura_sel != "Todas":
-    g = g[g["asignatura"] == asignatura_sel]
-
-ranking = (
-    g.groupby(["grado", "grupo"])
-    .agg(
-        estudiantes=("id_estudiante", "nunique"),
-        promedio=("calificacion", "mean"),
-        tasa_aprobacion=("aprobado", "mean"),
-        tasa_reprobacion=("reprobado", "mean"),
+    # ===== 3) Tendencia por periodo =====
+    st.markdown("### Tendencia por periodo (promedio)")
+    tendencia_periodo = (
+        cal.groupby("periodo")
+        .agg(promedio=("calificacion", "mean"))
+        .reset_index()
+        .sort_values("periodo")
     )
-    .reset_index()
-)
-ranking["%_aprobacion"] = ranking["tasa_aprobacion"] * 100
-ranking = ranking.sort_values(["%_aprobacion", "promedio"], ascending=[False, False])
+    tendencia_periodo["promedio"] = tendencia_periodo["promedio"].round(2)
 
-col1, col2 = st.columns(2)
-top_n = st.slider("Cantidad de grupos a mostrar", 3, 15, 5, 1)
+    st.line_chart(tendencia_periodo.set_index("periodo")[["promedio"]])
+    st.dataframe(tendencia_periodo, use_container_width=True)
 
-with col1:
-    st.markdown("**Top mejores grupos**")
-    st.dataframe(ranking.head(top_n), use_container_width=True)
+    st.divider()
 
-with col2:
-    st.markdown("**Top grupos con mayor atención**")
-    st.dataframe(ranking.tail(top_n).sort_values(["%_aprobacion", "promedio"], ascending=[True, True]), use_container_width=True)
+    # ===== Exportación =====
+    st.markdown("### Exportación")
+    excel_bytes = _exportar_excel_rendimiento(resumen_materia, grupos_bajo, tendencia_periodo)
 
-st.divider()
+    st.download_button(
+        label="📥 Descargar reporte de rendimiento (Excel)",
+        data=excel_bytes,
+        file_name="reporte_rendimiento_academico_SIAE.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
-# ===== Casos urgentes: brecha a aprobación =====
-st.subheader("🧯 Casos urgentes (estudiantes más lejos del umbral de aprobación)")
-
-urg = f.copy()
-urg = urg[urg["reprobado"] == 1].copy()
-urg = urg.sort_values("brecha_aprobacion", ascending=False)
-
-n_urg = st.slider("Cantidad de casos urgentes", 10, 100, 20, 10)
-
-cols_urg = [
-    "id_estudiante", "nombre_completo", "grado", "grupo",
-    "periodo", "asignatura", "calificacion", "brecha_aprobacion"
-]
-st.dataframe(urg.head(n_urg)[cols_urg], use_container_width=True)
-
-st.caption("Siguiente mejora sugerida (v2.2): comparativo por docente (si hay dato), distribución por rangos y exportación a Excel/PDF.")
+    st.caption(f"Escuela: {nombre_escuela} | Ciclo: {ciclo_escolar} | Corte: {periodo}")
