@@ -23,6 +23,9 @@ def cargar():
 
 df, asig, grp, per = cargar()
 
+
+
+
 st.title("📊 Tablero Institucional de Rendimiento Académico (v2.1)")
 st.caption("Aprobación, reprobación, tendencias por periodo, grupos y asignaturas críticas.")
 

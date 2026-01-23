@@ -13,6 +13,9 @@ def cargar():
 
 df = cargar()
 
+
+
+
 st.title("🤖 Tablero Institucional de Predicción de Reprobación")
 st.caption("Probabilidad estimada de reprobación por estudiante–asignatura–periodo (modelo ML interpretable).")
 

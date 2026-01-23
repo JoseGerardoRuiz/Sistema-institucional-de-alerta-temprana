@@ -1,3 +1,89 @@
+# 📊 Plataforma Institucional de Analítica Educativa
+
+Este proyecto implementa una plataforma completa de analítica educativa para instituciones académicas, orientada a:
+
+- Identificación temprana de estudiantes en riesgo académico  
+- Análisis de rendimiento académico institucional  
+- Predicción de probabilidad de reprobación por asignatura  
+
+Integra **ETL en Python**, **dashboards BI** y **modelos de machine learning** en un solo repositorio.
+
+---
+
+## 🚀 Componentes principales
+
+### 1) Sistema de Alerta Temprana de Riesgo Escolar (v1.1)
+- Índice de riesgo académico (0–100)  
+- Factores explicativos del riesgo  
+- Clasificación Bajo / Medio / Alto  
+- Dashboard interactivo en Streamlit  
+
+---
+
+### 2) Tablero de Rendimiento Académico Institucional (v2.1)
+- KPIs de aprobación y reprobación  
+- Tendencias por periodo  
+- Ranking de grupos  
+- Semáforo de asignaturas críticas  
+- Casos urgentes por brecha a aprobación  
+
+---
+
+### 3) Predicción de Reprobación por Asignatura (v3.0)
+- Modelo ML (Regresión Logística)  
+- Probabilidad de reprobación por estudiante–materia–periodo  
+- Clasificación Bajo / Medio / Alto  
+- Dashboard institucional ML  
+
+---
+
+## 🧠 Tecnologías utilizadas
+
+- Python  
+- pandas / NumPy  
+- scikit-learn  
+- Streamlit  
+- Plotly  
+- ETL y feature engineering  
+- Git / GitHub  
+
+---
+
+## 📊 Arquitectura del sistema
+
+Datos crudos (CSV)
+↓
+ETL en Python
+↓
+Indicadores institucionales
+↓
+Dashboards BI (Streamlit)
+↓
+Modelo ML (predicción de reprobación)
+↓
+Tablero institucional ML
+
+yaml
+Copiar código
+
+---
+
+## 🎯 Caso de uso institucional
+
+Este sistema permite a una institución educativa:
+
+- Detectar estudiantes en riesgo antes de que reprueben  
+- Identificar asignaturas críticas y grupos problemáticos  
+- Priorizar intervenciones académicas  
+- Monitorear tendencias de desempeño  
+- Tomar decisiones basadas en datos  
+
+---
+
+## 📌 Nota
+
+Los datos utilizados son sintéticos pero realistas, generados únicamente con fines demostrativos.
+
 # Sistema Institucional de Alerta Temprana de Riesgo Escolar
 
 Este proyecto implementa un sistema de analítica educativa para la identificación temprana de estudiantes en riesgo académico, utilizando indicadores institucionales como calificaciones, asistencia, entrega de actividades e incidencias disciplinarias.

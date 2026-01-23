@@ -1,6 +1,12 @@
 import os
 import pandas as pd
 import streamlit as st
+import io
+
+
+NOMBRE_SISTEMA = "SIAE – Sistema Institucional de Analítica Educativa"
+NOMBRE_ESCUELA = "ESCUELA PRIMARIA NIÑOS HÉROES"
+
 
 RUTA_BASE = os.path.dirname(os.path.dirname(__file__))
 ARCHIVO = os.path.join(RUTA_BASE, "datos", "analitica", "indice_riesgo_estudiante.csv")
@@ -13,8 +19,17 @@ def cargar_datos():
 
 df = cargar_datos()
 
-st.title("📌 Sistema Institucional de Alerta Temprana")
-st.caption("Identificación de estudiantes en riesgo académico mediante indicadores institucionales.")
+def exportar_excel(df):
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
+        df.to_excel(writer, index=False, sheet_name="alumnos_en_riesgo")
+    return buffer.getvalue()
+
+
+st.title(NOMBRE_SISTEMA)
+st.subheader(f"Escuela: {NOMBRE_ESCUELA}")
+st.caption("Módulo: Alerta temprana de riesgo académico en educación primaria.")
+
 
 # Filtros
 c1, c2, c3 = st.columns(3)
@@ -52,9 +67,20 @@ if busqueda.strip():
     ]
 
 
-st.subheader("Estudiantes con mayor índice de riesgo")
-n = st.slider("Cantidad de registros a mostrar", 10, 100, 30, 10)
+st.subheader("Alumnos en riesgo académico (priorizados)")
+
+n = st.slider("Cantidad de alumnos a mostrar", 10, 100, 30, 10)
 top = f.sort_values("indice_riesgo", ascending=False).head(n)
+
+# Botón de exportación
+excel_bytes = exportar_excel(top)
+
+st.download_button(
+    label="📥 Descargar Excel (alumnos en riesgo)",
+    data=excel_bytes,
+    file_name="alumnos_en_riesgo_SIAE.xlsx",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
 
 
 
